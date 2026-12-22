@@ -182,7 +182,7 @@ async function createSpacedTasks(topic, userNotes) {
     await tasksApiRequest(`/lists/${encodeURIComponent(listId)}/tasks`, {
       method: "POST",
       body: JSON.stringify({
-        title: `[+${interval}d] ${topic}`,
+        title: `[Day${interval}] ${topic}`,
         notes: buildTaskNotes(meta, userNotes),
         due: dateStrToDueIso(dueDateStr),
         status: "needsAction",
@@ -214,7 +214,7 @@ studyForm.addEventListener("submit", async (event) => {
     await createSpacedTasks(topic, userNotes);
     topicInput.value = "";
     notesInput.value = "";
-    setStatus(`Created +1d, +3d, +7d, and +30d tasks for "${topic}".`);
+    setStatus(`Created Day 1, Day 3, Day 7, and Day 30 tasks for "${topic}".`);
   } catch (error) {
     setStatus(error.message);
   } finally {
