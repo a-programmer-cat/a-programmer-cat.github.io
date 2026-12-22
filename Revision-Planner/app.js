@@ -33,6 +33,7 @@ window.addEventListener("load", () => {
       }
 
       accessToken = response.access_token;
+      window.testToken = accessToken;
       connectBtn.textContent = "Reconnect Google Account";
       setStatus("Token received. Testing Tasks API...");
 
