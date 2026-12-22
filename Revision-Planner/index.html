@@ -14,6 +14,20 @@
       <button id="connectBtn" type="button">Connect Google Account</button>
     </header>
     <p id="statusText" class="status">Status: Not connected</p>
+    <section class="card">
+      <h2>Add Today's Study</h2>
+      <form id="studyForm">
+        <label class="field">
+          <span>Topic</span>
+          <input id="topicInput" type="text" placeholder="e.g., Binary search tree traversal" required />
+        </label>
+        <label class="field">
+          <span>Notes (optional)</span>
+          <textarea id="notesInput" rows="3" placeholder="Key takeaways or summary..."></textarea>
+        </label>
+        <button id="addStudyBtn" type="submit">Create 1-3-7-30 Tasks</button>
+      </form>
+    </section>
   </main>
 
   <script type="module" src="./app.js"></script>
