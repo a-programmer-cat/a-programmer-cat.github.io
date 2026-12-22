@@ -10,14 +10,17 @@ const studyForm = document.getElementById("studyForm");
 const topicInput = document.getElementById("topicInput");
 const notesInput = document.getElementById("notesInput");
 const addStudyBtn = document.getElementById("addStudyBtn");
-
-let reviewTaskListId = localStorage.getItem(STORAGE_LIST_ID_KEY) || null;
-
+const studyDateInput = document.getElementById("studyDateInput");
+const overdueList = document.getElementById("overdueList");
 const connectBtn = document.getElementById("connectBtn");
 const statusText = document.getElementById("statusText");
 
+let reviewTaskListId = localStorage.getItem(STORAGE_LIST_ID_KEY) || null;
 let tokenClient = null;
 let accessToken = null;
+
+
+
 
 function setStatus(message) {
   statusText.textContent = `Status: ${message}`;
@@ -148,6 +151,12 @@ function formatLocalDate(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+function resetStudyDateToToday() {
+  if (studyDateInput) {
+    studyDateInput.value = formatLocalDate();
+  }
+}
+
 function addDaysToDate(dateStr, days) {
   const [year, month, day] = dateStr.split("-").map(Number);
   const nextDate = new Date(year, month - 1, day + days);
@@ -164,9 +173,8 @@ function buildTaskNotes(meta, userNotes) {
   return userNotes ? `${metaLine}\n---\n${userNotes}` : metaLine;
 }
 
-async function createSpacedTasks(topic, userNotes) {
+async function createSpacedTasks(topic, learnedDate, userNotes) {
   const listId = await ensureReviewTaskList();
-  const learnedDate = formatLocalDate();
   const topicId = `topic_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
   for (const interval of REVIEW_INTERVALS) {
@@ -248,43 +256,6 @@ function parseTaskNotes(rawNotes = "") {
   }
 }
 
-async function fetchDueTodayTasks() {
-  const listId = await ensureReviewTaskList();
-  const todayStr = formatLocalDate();
-  const dueMin = dateStrToDueIso(addDaysToDate(todayStr, -1));
-  const dueMax = dateStrToDueIso(addDaysToDate(todayStr, 1));
-
-  const query = new URLSearchParams({
-    showCompleted: "true",
-    showHidden: "true",
-    maxResults: "100",
-    dueMin,
-    dueMax,
-  });
-
-  const data = await tasksApiRequest(
-    `/lists/${encodeURIComponent(listId)}/tasks?${query.toString()}`
-  );
-
-return (data.items || [])
-  .map((task) => {
-    const dueDateStr = (task.due || "").slice(0, 10);
-    const { meta, userNotes } = parseTaskNotes(task.notes);
-    const fallbackTitle = task.title.replace(/^\[\+(\d+)d\]\s*/, "Day $1 - ");
-
-    return {
-      id: task.id,
-      title: meta?.topic || fallbackTitle,
-      rawTitle: task.title,
-      dueDateStr,
-      completed: task.status === "completed",
-      meta,
-      userNotes,
-    };
-  })
-  .filter((item) => item.dueDateStr === todayStr);
-}
-
 async function toggleTaskCompleted(taskId, completed) {
   const listId = await ensureReviewTaskList();
   await tasksApiRequest(
@@ -299,20 +270,75 @@ async function toggleTaskCompleted(taskId, completed) {
   );
 }
 
-function renderDueTodayTasks(items) {
+async function fetchReviewBuckets() {
+  const listId = await ensureReviewTaskList();
+  const todayStr = formatLocalDate();
+  const dueMax = dateStrToDueIso(addDaysToDate(todayStr, 1));
+
+  const query = new URLSearchParams({
+    showCompleted: "true",
+    showHidden: "true",
+    maxResults: "100",
+    dueMax,
+  });
+
+  const data = await tasksApiRequest(
+    `/lists/${encodeURIComponent(listId)}/tasks?${query.toString()}`
+  );
+
+  const dueToday = [];
+  const overdue = [];
+
+  for (const task of data.items || []) {
+    if (!task.due) continue;
+    const dueDateStr = task.due.slice(0, 10);
+    const completed = task.status === "completed";
+    const { meta, userNotes } = parseTaskNotes(task.notes);
+    const fallbackTitle = task.title.replace(/^\[Day(\d+)\]\s*/, "Day $1 - ");
+
+    const item = {
+      id: task.id,
+      title: meta?.topic || fallbackTitle,
+      rawTitle: task.title,
+      dueDateStr,
+      completed,
+      meta,
+      userNotes,
+    };
+
+    if (dueDateStr === todayStr) {
+      dueToday.push(item);
+    } else if (dueDateStr < todayStr && !completed) {
+      overdue.push(item);
+    }
+  }
+
+  overdue.sort((a, b) => a.dueDateStr.localeCompare(b.dueDateStr));
+
+  return { dueToday, overdue };
+}
+
+function renderTaskList(container, items, options = {}) {
+  const { emptyMessage = "No tasks.", isOverdue = false } = options;
+
   if (!items.length) {
-    dueTodayList.innerHTML = `<p class="empty-text">No review tasks due today.</p>`;
+    container.innerHTML = `<p class="empty-text">${escapeHtml(emptyMessage)}</p>`;
     return;
   }
 
-  dueTodayList.innerHTML = items
+  container.innerHTML = items
     .map((item) => {
-      const intervalLabel = item.meta?.interval? `Day ${item.meta.interval} review` : "Review task";
-      const learnedLabel = item.meta?.learnedDate ? ` · Studied on ${item.meta.learnedDate}` : "";
-      const metaLine = `${intervalLabel}${learnedLabel}`;
+      const intervalLabel = item.meta?.interval
+        ? `Day ${item.meta.interval} review`
+        : "Review task";
+      const learnedLabel = item.meta?.learnedDate
+        ? ` · Studied on ${item.meta.learnedDate}`
+        : "";
+      const dueLabel = isOverdue ? ` · Due ${item.dueDateStr}` : "";
+      const metaLine = `${intervalLabel}${learnedLabel}${dueLabel}`;
 
       return `
-        <div class="task-item ${item.completed ? "completed" : ""}">
+        <div class="task-item ${item.completed ? "completed" : ""} ${isOverdue ? "overdue" : ""}">
           <input
             type="checkbox"
             data-task-id="${escapeHtml(item.id)}"
@@ -328,7 +354,7 @@ function renderDueTodayTasks(items) {
     })
     .join("");
 
-  dueTodayList.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+  container.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
     checkbox.addEventListener("change", async (event) => {
       const target = event.target;
       const taskId = target.getAttribute("data-task-id");
@@ -339,7 +365,7 @@ function renderDueTodayTasks(items) {
 
       try {
         await toggleTaskCompleted(taskId, nextCompleted);
-        await refreshDueToday();
+        await refreshReviewLists();
         setStatus(nextCompleted ? "Task marked as completed." : "Task marked as active.");
       } catch (error) {
         target.checked = !nextCompleted;
@@ -351,16 +377,24 @@ function renderDueTodayTasks(items) {
   });
 }
 
-async function refreshDueToday() {
+async function refreshReviewLists() {
   if (!accessToken) {
     dueTodayList.innerHTML = `<p class="empty-text">Connect your Google account to view today's reviews.</p>`;
+    overdueList.innerHTML = `<p class="empty-text">Connect your Google account to view overdue reviews.</p>`;
     return;
   }
 
   refreshBtn.disabled = true;
   try {
-    const items = await fetchDueTodayTasks();
-    renderDueTodayTasks(items);
+    const { dueToday, overdue } = await fetchReviewBuckets();
+    renderTaskList(dueTodayList, dueToday, {
+      emptyMessage: "No review tasks due today.",
+      isOverdue: false,
+    });
+    renderTaskList(overdueList, overdue, {
+      emptyMessage: "No overdue reviews.",
+      isOverdue: true,
+    });
   } catch (error) {
     setStatus(error.message);
   } finally {
