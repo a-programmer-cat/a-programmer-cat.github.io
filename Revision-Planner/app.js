@@ -52,15 +52,21 @@ async function tasksApiRequest(path, options = {}) {
     throw new Error("Not authenticated.");
   }
 
+  const method = (options.method || "GET").toUpperCase();
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+  };
+
+  if (method !== "GET" && method !== "HEAD") {
+    headers["Content-Type"] = "application/json";
+  }
+
   let response;
   try {
     response = await fetch(`${TASKS_API_BASE}${path}`, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
+      method,
+      headers,
+      ...(options.body ? { body: options.body } : {}),
     });
   } catch (networkError) {
     throw new Error(`Network request failed: ${networkError.message || "Failed to fetch"}`);
