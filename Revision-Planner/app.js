@@ -222,3 +222,148 @@ studyForm.addEventListener("submit", async (event) => {
   }
 });
 
+function escapeHtml(text = "") {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function parseTaskNotes(rawNotes = "") {
+  const lines = rawNotes.split("\n");
+  if (!lines[0].startsWith(META_PREFIX)) {
+    return { meta: null, userNotes: rawNotes };
+  }
+
+  try {
+    const meta = JSON.parse(lines[0].slice(META_PREFIX.length));
+    const separator = "\n---\n";
+    const idx = rawNotes.indexOf(separator);
+    const userNotes = idx >= 0 ? rawNotes.slice(idx + separator.length) : "";
+    return { meta, userNotes };
+  } catch (error) {
+    return { meta: null, userNotes: rawNotes };
+  }
+}
+
+async function fetchDueTodayTasks() {
+  const listId = await ensureReviewTaskList();
+  const todayStr = formatLocalDate();
+  const dueMin = dateStrToDueIso(addDaysToDate(todayStr, -1));
+  const dueMax = dateStrToDueIso(addDaysToDate(todayStr, 1));
+
+  const query = new URLSearchParams({
+    showCompleted: "true",
+    showHidden: "true",
+    maxResults: "100",
+    dueMin,
+    dueMax,
+  });
+
+  const data = await tasksApiRequest(
+    `/lists/${encodeURIComponent(listId)}/tasks?${query.toString()}`
+  );
+
+return (data.items || [])
+  .map((task) => {
+    const dueDateStr = (task.due || "").slice(0, 10);
+    const { meta, userNotes } = parseTaskNotes(task.notes);
+    const fallbackTitle = task.title.replace(/^\[\+(\d+)d\]\s*/, "Day $1 - ");
+
+    return {
+      id: task.id,
+      title: meta?.topic || fallbackTitle,
+      rawTitle: task.title,
+      dueDateStr,
+      completed: task.status === "completed",
+      meta,
+      userNotes,
+    };
+  })
+  .filter((item) => item.dueDateStr === todayStr);
+}
+
+async function toggleTaskCompleted(taskId, completed) {
+  const listId = await ensureReviewTaskList();
+  await tasksApiRequest(
+    `/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(taskId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        status: completed ? "completed" : "needsAction",
+        completed: completed ? new Date().toISOString() : null,
+      }),
+    }
+  );
+}
+
+function renderDueTodayTasks(items) {
+  if (!items.length) {
+    dueTodayList.innerHTML = `<p class="empty-text">No review tasks due today.</p>`;
+    return;
+  }
+
+  dueTodayList.innerHTML = items
+    .map((item) => {
+      const intervalLabel = item.meta?.interval? `Day ${item.meta.interval} review` : "Review task";
+      const learnedLabel = item.meta?.learnedDate ? ` · Studied on ${item.meta.learnedDate}` : "";
+      const metaLine = `${intervalLabel}${learnedLabel}`;
+
+      return `
+        <div class="task-item ${item.completed ? "completed" : ""}">
+          <input
+            type="checkbox"
+            data-task-id="${escapeHtml(item.id)}"
+            ${item.completed ? "checked" : ""}
+          />
+          <div class="task-content">
+            <div class="task-title">${escapeHtml(item.title)}</div>
+            <div class="task-meta">${escapeHtml(metaLine)}</div>
+            ${item.userNotes ? `<div class="task-notes">${escapeHtml(item.userNotes)}</div>` : ""}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  dueTodayList.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+    checkbox.addEventListener("change", async (event) => {
+      const target = event.target;
+      const taskId = target.getAttribute("data-task-id");
+      const nextCompleted = target.checked;
+
+      target.disabled = true;
+      setStatus(nextCompleted ? "Marking task as completed..." : "Reopening task...");
+
+      try {
+        await toggleTaskCompleted(taskId, nextCompleted);
+        await refreshDueToday();
+        setStatus(nextCompleted ? "Task marked as completed." : "Task marked as active.");
+      } catch (error) {
+        target.checked = !nextCompleted;
+        setStatus(error.message);
+      } finally {
+        target.disabled = false;
+      }
+    });
+  });
+}
+
+async function refreshDueToday() {
+  if (!accessToken) {
+    dueTodayList.innerHTML = `<p class="empty-text">Connect your Google account to view today's reviews.</p>`;
+    return;
+  }
+
+  refreshBtn.disabled = true;
+  try {
+    const items = await fetchDueTodayTasks();
+    renderDueTodayTasks(items);
+  } catch (error) {
+    setStatus(error.message);
+  } finally {
+    refreshBtn.disabled = false;
+  }
+}
