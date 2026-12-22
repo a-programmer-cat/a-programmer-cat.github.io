@@ -26,6 +26,7 @@ window.addEventListener("load", () => {
     client_id: CLIENT_ID,
     scope: SCOPE,
     callback: async (response) => {
+      console.log("GIS response:", response);
       if (response.error || !response.access_token) {
         setStatus(`Authorization failed (${response.error || "no token"}).`);
         return;
@@ -33,13 +34,21 @@ window.addEventListener("load", () => {
 
       accessToken = response.access_token;
       connectBtn.textContent = "Reconnect Google Account";
-      setStatus("Connected. Preparing review task list...");
+      setStatus("Token received. Testing Tasks API...");
 
       try {
-        const listId = await ensureReviewTaskList();
-        setStatus(`Ready. Review list synced (ID: ${listId.slice(0, 8)}...).`);
-      } catch (error) {
-        setStatus(error.message);
+        const res = await fetch("https://tasks.googleapis.com/tasks/v1/users/@me/taskLists?maxResults=10", {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
+        console.log("Fetch status:", res.status, res.statusText);
+        const text = await res.text();
+        console.log("Fetch body:", text);
+        setStatus(`HTTP ${res.status}: ${res.statusText}`);
+      } catch (err) {
+        console.error("Fetch threw:", err);
+        setStatus(`Fetch error: ${err.message}`);
       }
     },
   });
