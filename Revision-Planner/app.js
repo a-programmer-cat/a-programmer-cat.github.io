@@ -3,6 +3,13 @@ const SCOPE = "https://www.googleapis.com/auth/tasks";
 const TASKS_API_BASE = "https://tasks.googleapis.com/tasks/v1";
 const REVIEW_LIST_TITLE = "Revision Planner";
 const STORAGE_LIST_ID_KEY = "rp_task_list_id";
+const REVIEW_INTERVALS = [1, 3, 7, 30];
+const META_PREFIX = "@RP_META:";
+
+const studyForm = document.getElementById("studyForm");
+const topicInput = document.getElementById("topicInput");
+const notesInput = document.getElementById("notesInput");
+const addStudyBtn = document.getElementById("addStudyBtn");
 
 let reviewTaskListId = localStorage.getItem(STORAGE_LIST_ID_KEY) || null;
 
@@ -133,3 +140,85 @@ connectBtn.addEventListener("click", () => {
   }
   tokenClient.requestAccessToken({ prompt: "" });
 });
+
+function formatLocalDate(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function addDaysToDate(dateStr, days) {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const nextDate = new Date(year, month - 1, day + days);
+  return formatLocalDate(nextDate);
+}
+
+function dateStrToDueIso(dateStr) {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0)).toISOString();
+}
+
+function buildTaskNotes(meta, userNotes) {
+  const metaLine = `${META_PREFIX}${JSON.stringify(meta)}`;
+  return userNotes ? `${metaLine}\n---\n${userNotes}` : metaLine;
+}
+
+async function createSpacedTasks(topic, userNotes) {
+  const listId = await ensureReviewTaskList();
+  const learnedDate = formatLocalDate();
+  const topicId = `topic_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+  for (const interval of REVIEW_INTERVALS) {
+    const dueDateStr = addDaysToDate(learnedDate, interval);
+    const meta = {
+      app: "revision-planner",
+      topicId,
+      learnedDate,
+      interval,
+      topic,
+    };
+
+    await tasksApiRequest(`/lists/${encodeURIComponent(listId)}/tasks`, {
+      method: "POST",
+      body: JSON.stringify({
+        title: `[+${interval}d] ${topic}`,
+        notes: buildTaskNotes(meta, userNotes),
+        due: dateStrToDueIso(dueDateStr),
+        status: "needsAction",
+      }),
+    });
+  }
+}
+
+studyForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const topic = topicInput.value.trim();
+  const userNotes = notesInput.value.trim();
+
+  if (!topic) {
+    setStatus("Please enter a topic.");
+    return;
+  }
+
+  if (!accessToken) {
+    setStatus("Please connect your Google account first.");
+    return;
+  }
+
+  addStudyBtn.disabled = true;
+  setStatus("Creating 1-3-7-30 review tasks...");
+
+  try {
+    await createSpacedTasks(topic, userNotes);
+    topicInput.value = "";
+    notesInput.value = "";
+    setStatus(`Created +1d, +3d, +7d, and +30d tasks for "${topic}".`);
+  } catch (error) {
+    setStatus(error.message);
+  } finally {
+    addStudyBtn.disabled = false;
+  }
+});
+
