@@ -97,7 +97,7 @@ async function tasksApiRequest(path, options = {}) {
 async function ensureReviewTaskList() {
   if (reviewTaskListId) {
     try {
-      await tasksApiRequest(`/users/@me/taskLists/${encodeURIComponent(reviewTaskListId)}`);
+      await tasksApiRequest(`/users/@me/lists/${encodeURIComponent(reviewTaskListId)}`);
       return reviewTaskListId;
     } catch (error) {
       reviewTaskListId = null;
@@ -105,7 +105,7 @@ async function ensureReviewTaskList() {
     }
   }
 
-  const listResponse = await tasksApiRequest("/users/@me/taskLists?maxResults=100");
+  const listResponse = await tasksApiRequest("/users/@me/lists?maxResults=100");
   const existingList = (listResponse.items || []).find(
     (item) => item.title === REVIEW_LIST_TITLE
   );
@@ -116,7 +116,7 @@ async function ensureReviewTaskList() {
     return reviewTaskListId;
   }
 
-  const createdList = await tasksApiRequest("/users/@me/taskLists", {
+  const createdList = await tasksApiRequest("/users/@me/lists", {
     method: "POST",
     body: JSON.stringify({ title: REVIEW_LIST_TITLE }),
   });
@@ -125,7 +125,6 @@ async function ensureReviewTaskList() {
   localStorage.setItem(STORAGE_LIST_ID_KEY, reviewTaskListId);
   return reviewTaskListId;
 }
-
 
 connectBtn.addEventListener("click", () => {
   if (!tokenClient) {
