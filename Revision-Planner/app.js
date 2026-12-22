@@ -14,6 +14,8 @@ const studyDateInput = document.getElementById("studyDateInput");
 const overdueList = document.getElementById("overdueList");
 const connectBtn = document.getElementById("connectBtn");
 const statusText = document.getElementById("statusText");
+const refreshBtn = document.getElementById("refreshBtn");
+const dueTodayList = document.getElementById("dueTodayList");
 
 let reviewTaskListId = localStorage.getItem(STORAGE_LIST_ID_KEY) || null;
 let tokenClient = null;
@@ -27,6 +29,8 @@ function setStatus(message) {
 }
 
 window.addEventListener("load", () => {
+  resetStudyDateToToday();
+
   if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
     setStatus("Failed to load Google Identity Services script.");
     return;
@@ -36,7 +40,6 @@ window.addEventListener("load", () => {
     client_id: CLIENT_ID,
     scope: SCOPE,
     callback: async (response) => {
-      console.log("GIS response:", response);
       if (response.error || !response.access_token) {
         setStatus(`Authorization failed (${response.error || "no token"}).`);
         return;
@@ -44,21 +47,14 @@ window.addEventListener("load", () => {
 
       accessToken = response.access_token;
       connectBtn.textContent = "Reconnect Google Account";
-      setStatus("Token received. Testing Tasks API...");
+      setStatus("Connected. Preparing review task list...");
 
       try {
-        const res = await fetch("https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=10", {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        });
-        console.log("Fetch status:", res.status, res.statusText);
-        const text = await res.text();
-        console.log("Fetch body:", text);
-        setStatus(`HTTP ${res.status}: ${res.statusText}`);
-      } catch (err) {
-        console.error("Fetch threw:", err);
-        setStatus(`Fetch error: ${err.message}`);
+        const listId = await ensureReviewTaskList();
+        setStatus(`Ready. Review list synced (ID: ${listId.slice(0, 8)}...).`);
+        await refreshReviewLists();
+      } catch (error) {
+        setStatus(error.message);
       }
     },
   });
@@ -203,6 +199,7 @@ studyForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const topic = topicInput.value.trim();
+  const learnedDate = studyDateInput.value || formatLocalDate();
   const userNotes = notesInput.value.trim();
 
   if (!topic) {
@@ -219,10 +216,12 @@ studyForm.addEventListener("submit", async (event) => {
   setStatus("Creating 1-3-7-30 review tasks...");
 
   try {
-    await createSpacedTasks(topic, userNotes);
+    await createSpacedTasks(topic, learnedDate, userNotes);
     topicInput.value = "";
     notesInput.value = "";
-    setStatus(`Created Day 1, Day 3, Day 7, and Day 30 tasks for "${topic}".`);
+    resetStudyDateToToday();
+    setStatus(`Created Day 1, Day 3, Day 7, and Day 30 tasks for "${topic}" (from ${learnedDate}).`);
+    await refreshReviewLists();
   } catch (error) {
     setStatus(error.message);
   } finally {
@@ -401,3 +400,7 @@ async function refreshReviewLists() {
     refreshBtn.disabled = false;
   }
 }
+
+refreshBtn.addEventListener("click", () => {
+  refreshReviewLists();
+});
