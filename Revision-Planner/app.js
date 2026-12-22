@@ -153,15 +153,42 @@ function resetStudyDateToToday() {
   }
 }
 
+function parseIsoDateParts(dateStr) {
+  if (typeof dateStr !== "string") {
+    return null;
+  }
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) {
+    return null;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  const checkDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    checkDate.getUTCFullYear() !== year ||
+    checkDate.getUTCMonth() !== month - 1 ||
+    checkDate.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return { year, month, day };
+}
+
 function addDaysToDate(dateStr, days) {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  const nextDate = new Date(year, month - 1, day + days);
+  const parts = parseIsoDateParts(dateStr) || parseIsoDateParts(formatLocalDate());
+  const nextDate = new Date(parts.year, parts.month - 1, parts.day + Number(days || 0));
   return formatLocalDate(nextDate);
 }
 
 function dateStrToDueIso(dateStr) {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0)).toISOString();
+  const parts = parseIsoDateParts(dateStr) || parseIsoDateParts(formatLocalDate());
+  const utcDate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 0, 0, 0, 0));
+  return utcDate.toISOString();
 }
 
 function buildTaskNotes(meta, userNotes) {
@@ -199,7 +226,8 @@ studyForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const topic = topicInput.value.trim();
-  const learnedDate = studyDateInput.value || formatLocalDate();
+  const rawDate = studyDateInput ? studyDateInput.value : "";
+  const learnedDate = parseIsoDateParts(rawDate) ? rawDate.trim() : formatLocalDate();
   const userNotes = notesInput.value.trim();
 
   if (!topic) {
