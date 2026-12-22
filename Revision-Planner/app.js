@@ -37,7 +37,7 @@ window.addEventListener("load", () => {
       setStatus("Token received. Testing Tasks API...");
 
       try {
-        const res = await fetch("https://tasks.googleapis.com/tasks/v1/users/@me/taskLists?maxResults=10", {
+        const res = await fetch("https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=10", {
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
