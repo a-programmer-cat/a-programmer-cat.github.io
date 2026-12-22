@@ -25,7 +25,7 @@ window.addEventListener("load", () => {
   tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: CLIENT_ID,
     scope: SCOPE,
-    callback: (response) => {
+    callback: async (response) => {
       if (response.error || !response.access_token) {
         setStatus(`Authorization failed (${response.error || "no token"}).`);
         return;
@@ -33,13 +33,79 @@ window.addEventListener("load", () => {
 
       accessToken = response.access_token;
       connectBtn.textContent = "Reconnect Google Account";
-      setStatus("Connected to Google Tasks API.");
-      console.log("Access token received:", accessToken);
+      setStatus("Connected. Preparing review task list...");
+
+      try {
+        const listId = await ensureReviewTaskList();
+        setStatus(`Ready. Review list synced (ID: ${listId.slice(0, 8)}...).`);
+      } catch (error) {
+        setStatus(error.message);
+      }
     },
   });
 
   setStatus("Ready to connect.");
 });
+
+async function tasksApiRequest(path, options = {}) {
+  if (!accessToken) {
+    throw new Error("Not authenticated.");
+  }
+
+  const response = await fetch(`${TASKS_API_BASE}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+  });
+
+  if (response.status === 401) {
+    accessToken = null;
+    throw new Error("Access token expired. Please reconnect.");
+  }
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`API error (${response.status}): ${errorText}`);
+  }
+
+  return response.json();
+}
+
+async function ensureReviewTaskList() {
+  if (reviewTaskListId) {
+    try {
+      await tasksApiRequest(`/users/@me/taskLists/${encodeURIComponent(reviewTaskListId)}`);
+      return reviewTaskListId;
+    } catch (error) {
+      reviewTaskListId = null;
+      localStorage.removeItem(STORAGE_LIST_ID_KEY);
+    }
+  }
+
+  const listResponse = await tasksApiRequest("/users/@me/taskLists?maxResults=100");
+  const existingList = (listResponse.items || []).find(
+    (item) => item.title === REVIEW_LIST_TITLE
+  );
+
+  if (existingList) {
+    reviewTaskListId = existingList.id;
+    localStorage.setItem(STORAGE_LIST_ID_KEY, reviewTaskListId);
+    return reviewTaskListId;
+  }
+
+  const createdList = await tasksApiRequest("/users/@me/taskLists", {
+    method: "POST",
+    body: JSON.stringify({ title: REVIEW_LIST_TITLE }),
+  });
+
+  reviewTaskListId = createdList.id;
+  localStorage.setItem(STORAGE_LIST_ID_KEY, reviewTaskListId);
+  return reviewTaskListId;
+}
+
 
 connectBtn.addEventListener("click", () => {
   if (!tokenClient) {
