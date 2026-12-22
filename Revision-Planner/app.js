@@ -1,5 +1,10 @@
 const CLIENT_ID = "1026734575927-3tlj8598jm7641gihrn96nlq52ehtb6u.apps.googleusercontent.com";
 const SCOPE = "https://www.googleapis.com/auth/tasks";
+const TASKS_API_BASE = "https://tasks.googleapis.com/tasks/v1";
+const REVIEW_LIST_TITLE = "Revision Planner";
+const STORAGE_LIST_ID_KEY = "rp_task_list_id";
+
+let reviewTaskListId = localStorage.getItem(STORAGE_LIST_ID_KEY) || null;
 
 const connectBtn = document.getElementById("connectBtn");
 const statusText = document.getElementById("statusText");
