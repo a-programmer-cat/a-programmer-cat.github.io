@@ -136,11 +136,12 @@
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0c0f16');
-    scene.fog = new THREE.Fog('#0c0f16', 9, 20);
+    scene.fog = new THREE.Fog('#0c0f16', 8, 18);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-    const BASE_CAM_POS = new THREE.Vector3(0, 2.35, 5.1);
-    const BASE_TARGET = new THREE.Vector3(0, 0.35, 0);
+    // Closer, zoomed-in framing
+    const BASE_CAM_POS = new THREE.Vector3(0, 1.85, 3.65);
+    const BASE_TARGET = new THREE.Vector3(0, 0.25, -0.05);
     camera.position.copy(BASE_CAM_POS);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -149,10 +150,10 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight('#b8c7e0', 0.65));
+    scene.add(new THREE.AmbientLight('#c2d1e8', 0.72));
 
     const keyLight = new THREE.DirectionalLight('#fff4e0', 1.9);
     keyLight.position.set(3.5, 6, 4);
@@ -164,8 +165,8 @@
     rimLight.position.set(-3.2, 2.2, -1.8);
     scene.add(rimLight);
 
-    const lampGlow = new THREE.PointLight('#ffcf87', 1.6, 5);
-    lampGlow.position.set(1.65, 1.35, -0.55);
+    const lampGlow = new THREE.PointLight('#ffcf87', 1.8, 5);
+    lampGlow.position.set(1.72, 1.35, -0.62);
     scene.add(lampGlow);
 
     const DESK_TOP_Y = 0;
@@ -186,10 +187,11 @@
         label: 'Desktop · Projects',
         tag: 'Coding & Projects',
         desc: 'Coding projects, experiments, and web apps built by Samuel Kong.',
-        targetSize: 1.35,
-        pos: [0, DESK_TOP_Y, -0.45],
-        rotY: 0,
-        camOffset: [0, 0.55, 1.65]
+        targetSize: 1.32,
+        pos: [0, DESK_TOP_Y, -0.52],
+        // Rotated to face the camera directly
+        rotY: -Math.PI / 2,
+        camOffset: [0, 0.45, 1.45]
       },
       {
         id: 'keyboard',
@@ -197,10 +199,10 @@
         label: 'Keyboard · Tech Stack',
         tag: 'Tech Stack',
         desc: 'Languages, frameworks, and tools I use to build and problem-solve.',
-        targetSize: 1.05,
-        pos: [-0.08, DESK_TOP_Y, 0.35],
+        targetSize: 1.02,
+        pos: [-0.08, DESK_TOP_Y, 0.28],
         rotY: 0,
-        camOffset: [0, 0.85, 1.25]
+        camOffset: [0, 0.75, 1.15]
       },
       {
         id: 'mouse',
@@ -208,10 +210,10 @@
         label: 'Mouse',
         tag: 'Setup',
         desc: 'Everyday desk companion for coding and 3D scene tweaking.',
-        targetSize: 0.22,
-        pos: [0.68, DESK_TOP_Y, 0.36],
-        rotY: -0.1,
-        camOffset: [0.35, 0.65, 1.0]
+        targetSize: 0.21,
+        pos: [0.68, DESK_TOP_Y, 0.29],
+        rotY: -0.08,
+        camOffset: [0.3, 0.55, 0.95]
       },
       {
         id: 'lamp',
@@ -220,9 +222,9 @@
         tag: 'Workspace',
         desc: 'Late-night study and coding light on the desk.',
         targetSize: 0.95,
-        pos: [1.65, DESK_TOP_Y, -0.58],
-        rotY: -0.65,
-        camOffset: [0.5, 0.55, 1.5]
+        pos: [1.78, DESK_TOP_Y, -0.68],
+        rotY: -0.85,
+        camOffset: [0.4, 0.5, 1.35]
       },
       {
         id: 'books',
@@ -230,10 +232,10 @@
         label: 'Addmath & Coding Books',
         tag: 'Academics',
         desc: 'Addmath notes, programming books, and academic study highlights.',
-        targetSize: 0.72,
-        pos: [-1.52, DESK_TOP_Y, -0.35],
-        rotY: 0.25,
-        camOffset: [-0.45, 0.55, 1.4]
+        targetSize: 0.68,
+        pos: [-1.42, DESK_TOP_Y, -0.35],
+        rotY: 0.3,
+        camOffset: [-0.35, 0.5, 1.25]
       },
       {
         id: 'camera',
@@ -241,10 +243,10 @@
         label: 'Camera · Photography',
         tag: 'Photography',
         desc: 'Photos, moments, and visual stories captured behind the lens.',
-        targetSize: 0.45,
-        pos: [-1.18, DESK_TOP_Y, 0.42],
-        rotY: 0.5,
-        camOffset: [-0.35, 0.45, 1.15]
+        targetSize: 0.42,
+        pos: [-1.12, DESK_TOP_Y, 0.48],
+        rotY: 0.55,
+        camOffset: [-0.25, 0.4, 1.05]
       },
       {
         id: 'headphones',
@@ -252,10 +254,10 @@
         label: 'Headphones · Audio',
         tag: 'Music',
         desc: 'Favorite tracks and focus playlists.',
-        targetSize: 0.52,
-        pos: [1.18, DESK_TOP_Y, -0.45],
-        rotY: -0.4,
-        camOffset: [0.35, 0.5, 1.2]
+        targetSize: 0.48,
+        pos: [1.18, DESK_TOP_Y, -0.42],
+        rotY: -0.45,
+        camOffset: [0.3, 0.45, 1.1]
       },
       {
         id: 'flute',
@@ -263,10 +265,10 @@
         label: 'Chanter · Bagpipe & Band',
         tag: 'Bagpipe / Band',
         desc: 'Placeholder for the bagpipe chanter and band/music performances.',
-        targetSize: 0.85,
-        pos: [-0.72, DESK_TOP_Y, 0.65],
-        rotY: 0.85,
-        camOffset: [-0.2, 0.65, 1.15]
+        targetSize: 0.82,
+        pos: [-0.88, DESK_TOP_Y, 0.72],
+        rotY: 0.25,
+        camOffset: [-0.2, 0.55, 1.05]
       },
       {
         id: 'drumsticks',
@@ -274,10 +276,10 @@
         label: 'Drumsticks · Percussion',
         tag: 'Music & Band',
         desc: 'Rhythm, practice sessions, and band moments.',
-        targetSize: 0.72,
-        pos: [1.12, DESK_TOP_Y, 0.48],
-        rotY: -0.6,
-        camOffset: [0.3, 0.65, 1.15]
+        targetSize: 0.68,
+        pos: [1.12, DESK_TOP_Y, 0.55],
+        rotY: -0.55,
+        camOffset: [0.25, 0.55, 1.05]
       },
       {
         id: 'rubik',
@@ -285,10 +287,10 @@
         label: 'Rubik’s Cube · Cubing',
         tag: 'Hobby & PB',
         desc: 'Personal bests, methods, and cubing notes.',
-        targetSize: 0.28,
-        pos: [-1.72, DESK_TOP_Y, 0.42],
-        rotY: 0.45,
-        camOffset: [-0.35, 0.45, 1.0]
+        targetSize: 0.26,
+        pos: [-1.76, DESK_TOP_Y, 0.36],
+        rotY: 0.48,
+        camOffset: [-0.3, 0.4, 0.9]
       },
       {
         id: 'trophy',
@@ -296,10 +298,10 @@
         label: 'Trophy · Competitions & Medals',
         tag: 'Awards',
         desc: 'Competitions, medals, and achievements across contests.',
-        targetSize: 0.68,
-        pos: [1.62, DESK_TOP_Y, 0.12],
+        targetSize: 0.64,
+        pos: [1.74, DESK_TOP_Y, 0.08],
         rotY: -0.35,
-        camOffset: [0.4, 0.55, 1.3]
+        camOffset: [0.35, 0.5, 1.2]
       },
       {
         id: 'desktoy',
@@ -307,10 +309,10 @@
         label: 'Desk Toy · Easter Egg',
         tag: 'Easter Egg',
         desc: 'A small desk curiosity and fun side detail.',
-        targetSize: 0.42,
-        pos: [-0.88, DESK_TOP_Y, -0.45],
-        rotY: 0.3,
-        camOffset: [-0.3, 0.45, 1.1]
+        targetSize: 0.38,
+        pos: [-0.82, DESK_TOP_Y, -0.52],
+        rotY: 0.35,
+        camOffset: [-0.25, 0.4, 1.0]
       }
     ];
 
@@ -391,28 +393,51 @@
       interactiveRoots.push(wrapper);
     }
 
-    const npMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.16, 0.1),
-      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.45 })
-    );
-    npMesh.position.set(0, 0.08, 0.88);
+    // Nameplate with crisp "Samuel Kong" canvas texture
+    const npCanvas = document.createElement('canvas');
+    npCanvas.width = 512;
+    npCanvas.height = 128;
+    const ctx = npCanvas.getContext('2d');
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 48px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Samuel Kong', 256, 64);
+
+    const npTex = new THREE.CanvasTexture(npCanvas);
+    const npMats = [
+      new THREE.MeshStandardMaterial({ color: '#1e293b' }),
+      new THREE.MeshStandardMaterial({ color: '#1e293b' }),
+      new THREE.MeshStandardMaterial({ color: '#1e293b' }),
+      new THREE.MeshStandardMaterial({ color: '#1e293b' }),
+      new THREE.MeshStandardMaterial({ map: npTex, roughness: 0.35 }),
+      new THREE.MeshStandardMaterial({ color: '#1e293b' })
+    ];
+    const npMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.08), npMats);
+    npMesh.position.set(0, 0.08, 0.82);
     npMesh.rotation.x = -0.35;
     addPlaceholder(npMesh, {
       id: 'nameplate', label: 'Samuel Kong · About Me', tag: 'About Me',
       desc: 'Hi, I am Samuel Kong. Placeholder for the custom 3D nameplate.',
-      camOffset: [0, 0.35, 1.1]
+      camOffset: [0, 0.3, 0.95]
     });
 
+    // Bible placeholder moved to rear-left corner
     const bibleMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.38, 0.1, 0.5),
+      new THREE.BoxGeometry(0.36, 0.09, 0.48),
       new THREE.MeshStandardMaterial({ color: '#451a1a', roughness: 0.65 })
     );
-    bibleMesh.position.set(-1.52, 0.05, -0.82);
-    bibleMesh.rotation.y = 0.15;
+    bibleMesh.position.set(-1.72, 0.045, -0.78);
+    bibleMesh.rotation.y = 0.18;
     addPlaceholder(bibleMesh, {
       id: 'bible', label: 'Bible · Faith', tag: 'Faith',
       desc: 'Placeholder for the Bible model.',
-      camOffset: [-0.35, 0.5, 1.2]
+      camOffset: [-0.3, 0.45, 1.05]
     });
 
     const mouse = new THREE.Vector2(0, 0);
@@ -469,7 +494,7 @@
       const center = new THREE.Vector3();
       box.getCenter(center);
 
-      const offset = hit.userData.camOffset || [0, 0.55, 1.3];
+      const offset = hit.userData.camOffset || [0, 0.45, 1.15];
       targetLookAt.copy(center);
       targetCamPos.set(center.x + offset[0], center.y + offset[1], center.z + offset[2]);
 
@@ -505,8 +530,8 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      const parallaxX = activeItem ? 0 : mouse.x * 0.45;
-      const parallaxY = activeItem ? 0 : mouse.y * 0.2;
+      const parallaxX = activeItem ? 0 : mouse.x * 0.38;
+      const parallaxY = activeItem ? 0 : mouse.y * 0.16;
 
       const desiredPos = new THREE.Vector3(
         targetCamPos.x + parallaxX,
