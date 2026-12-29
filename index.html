@@ -132,16 +132,17 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0c0f16');
-    scene.fog = new THREE.Fog('#0c0f16', 8, 18);
+    scene.fog = new THREE.Fog('#0c0f16', 7.5, 17);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-    // Closer, zoomed-in framing
-    const BASE_CAM_POS = new THREE.Vector3(0, 1.85, 3.65);
-    const BASE_TARGET = new THREE.Vector3(0, 0.25, -0.05);
+    // 1. Camera moved further forward
+    const BASE_CAM_POS = new THREE.Vector3(0, 1.55, 2.95);
+    const BASE_TARGET = new THREE.Vector3(0, 0.22, -0.05);
     camera.position.copy(BASE_CAM_POS);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -150,23 +151,35 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.28;
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight('#c2d1e8', 0.72));
+    // 5. Upgraded IBL environment reflections + layered lighting
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.55;
 
-    const keyLight = new THREE.DirectionalLight('#fff4e0', 1.9);
-    keyLight.position.set(3.5, 6, 4);
+    scene.add(new THREE.AmbientLight('#cbd5e1', 0.55));
+    scene.add(new THREE.HemisphereLight('#e2e8f0', '#1e293b', 0.75));
+
+    const keyLight = new THREE.DirectionalLight('#fff5e4', 2.3);
+    keyLight.position.set(2.8, 5.2, 3.6);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight('#38bdf8', 2.2, 10);
-    rimLight.position.set(-3.2, 2.2, -1.8);
+    const rimLight = new THREE.PointLight('#38bdf8', 3.0, 9);
+    rimLight.position.set(-2.6, 1.9, -1.4);
     scene.add(rimLight);
 
-    const lampGlow = new THREE.PointLight('#ffcf87', 1.8, 5);
-    lampGlow.position.set(1.72, 1.35, -0.62);
+    const warmFill = new THREE.PointLight('#fbbf24', 1.6, 7);
+    warmFill.position.set(1.8, 1.4, 0.8);
+    scene.add(warmFill);
+
+    const lampGlow = new THREE.PointLight('#ffd28a', 2.8, 5.5);
+    lampGlow.position.set(1.78, 1.25, -0.65);
     scene.add(lampGlow);
 
     const DESK_TOP_Y = 0;
@@ -189,9 +202,8 @@
         desc: 'Coding projects, experiments, and web apps built by Samuel Kong.',
         targetSize: 1.32,
         pos: [0, DESK_TOP_Y, -0.52],
-        // Rotated to face the camera directly
         rotY: -Math.PI / 2,
-        camOffset: [0, 0.45, 1.45]
+        camOffset: [0, 0.42, 1.35]
       },
       {
         id: 'keyboard',
@@ -202,7 +214,7 @@
         targetSize: 1.02,
         pos: [-0.08, DESK_TOP_Y, 0.28],
         rotY: 0,
-        camOffset: [0, 0.75, 1.15]
+        camOffset: [0, 0.7, 1.05]
       },
       {
         id: 'mouse',
@@ -212,8 +224,9 @@
         desc: 'Everyday desk companion for coding and 3D scene tweaking.',
         targetSize: 0.21,
         pos: [0.68, DESK_TOP_Y, 0.29],
-        rotY: -0.08,
-        camOffset: [0.3, 0.55, 0.95]
+        // 2. Rotated 180 deg so the front faces forward
+        rotY: Math.PI,
+        camOffset: [0.25, 0.5, 0.85]
       },
       {
         id: 'lamp',
@@ -224,7 +237,7 @@
         targetSize: 0.95,
         pos: [1.78, DESK_TOP_Y, -0.68],
         rotY: -0.85,
-        camOffset: [0.4, 0.5, 1.35]
+        camOffset: [0.35, 0.45, 1.25]
       },
       {
         id: 'books',
@@ -235,7 +248,7 @@
         targetSize: 0.68,
         pos: [-1.42, DESK_TOP_Y, -0.35],
         rotY: 0.3,
-        camOffset: [-0.35, 0.5, 1.25]
+        camOffset: [-0.3, 0.45, 1.15]
       },
       {
         id: 'camera',
@@ -246,7 +259,7 @@
         targetSize: 0.42,
         pos: [-1.12, DESK_TOP_Y, 0.48],
         rotY: 0.55,
-        camOffset: [-0.25, 0.4, 1.05]
+        camOffset: [-0.2, 0.38, 0.95]
       },
       {
         id: 'headphones',
@@ -255,9 +268,11 @@
         tag: 'Music',
         desc: 'Favorite tracks and focus playlists.',
         targetSize: 0.48,
-        pos: [1.18, DESK_TOP_Y, -0.42],
+        pos: [1.18, DESK_TOP_Y, -0.38],
+        // 4. Lay headphones flat on the desk
+        rotX: Math.PI / 2,
         rotY: -0.45,
-        camOffset: [0.3, 0.45, 1.1]
+        camOffset: [0.25, 0.42, 1.0]
       },
       {
         id: 'flute',
@@ -268,7 +283,7 @@
         targetSize: 0.82,
         pos: [-0.88, DESK_TOP_Y, 0.72],
         rotY: 0.25,
-        camOffset: [-0.2, 0.55, 1.05]
+        camOffset: [-0.18, 0.5, 0.95]
       },
       {
         id: 'drumsticks',
@@ -277,9 +292,11 @@
         tag: 'Music & Band',
         desc: 'Rhythm, practice sessions, and band moments.',
         targetSize: 0.68,
-        pos: [1.12, DESK_TOP_Y, 0.55],
+        pos: [1.12, DESK_TOP_Y, 0.52],
         rotY: -0.55,
-        camOffset: [0.25, 0.55, 1.05]
+        // 3. Lowered so both sticks rest cleanly on the desk surface
+        yOffset: -0.075,
+        camOffset: [0.22, 0.5, 0.95]
       },
       {
         id: 'rubik',
@@ -290,7 +307,7 @@
         targetSize: 0.26,
         pos: [-1.76, DESK_TOP_Y, 0.36],
         rotY: 0.48,
-        camOffset: [-0.3, 0.4, 0.9]
+        camOffset: [-0.25, 0.38, 0.85]
       },
       {
         id: 'trophy',
@@ -301,7 +318,7 @@
         targetSize: 0.64,
         pos: [1.74, DESK_TOP_Y, 0.08],
         rotY: -0.35,
-        camOffset: [0.35, 0.5, 1.2]
+        camOffset: [0.3, 0.45, 1.1]
       },
       {
         id: 'desktoy',
@@ -312,7 +329,7 @@
         targetSize: 0.38,
         pos: [-0.82, DESK_TOP_Y, -0.52],
         rotY: 0.35,
-        camOffset: [-0.25, 0.4, 1.0]
+        camOffset: [-0.22, 0.38, 0.9]
       }
     ];
 
@@ -348,16 +365,21 @@
       const scale = item.targetSize / maxDim;
       root.scale.setScalar(scale);
 
+      root.rotation.order = 'YXZ';
+      root.rotation.x = item.rotX || 0;
+      root.rotation.y = item.rotY || 0;
+      root.updateMatrixWorld(true);
+
       const scaledBox = new THREE.Box3().setFromObject(root);
       const center = new THREE.Vector3();
       scaledBox.getCenter(center);
 
+      const extraY = item.yOffset || 0;
       if (item.isDesk) {
-        root.position.set(-center.x + item.pos[0], -scaledBox.max.y, -center.z + item.pos[2]);
+        root.position.set(-center.x + item.pos[0], -scaledBox.max.y + extraY, -center.z + item.pos[2]);
       } else {
-        root.position.set(-center.x + item.pos[0], -scaledBox.min.y + item.pos[1], -center.z + item.pos[2]);
+        root.position.set(-center.x + item.pos[0], -scaledBox.min.y + item.pos[1] + extraY, -center.z + item.pos[2]);
       }
-      root.rotation.y = item.rotY || 0;
     }
 
     ITEMS.forEach((item) => {
@@ -393,7 +415,6 @@
       interactiveRoots.push(wrapper);
     }
 
-    // Nameplate with crisp "Samuel Kong" canvas texture
     const npCanvas = document.createElement('canvas');
     npCanvas.width = 512;
     npCanvas.height = 128;
@@ -424,10 +445,9 @@
     addPlaceholder(npMesh, {
       id: 'nameplate', label: 'Samuel Kong · About Me', tag: 'About Me',
       desc: 'Hi, I am Samuel Kong. Placeholder for the custom 3D nameplate.',
-      camOffset: [0, 0.3, 0.95]
+      camOffset: [0, 0.28, 0.9]
     });
 
-    // Bible placeholder moved to rear-left corner
     const bibleMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.36, 0.09, 0.48),
       new THREE.MeshStandardMaterial({ color: '#451a1a', roughness: 0.65 })
@@ -437,7 +457,7 @@
     addPlaceholder(bibleMesh, {
       id: 'bible', label: 'Bible · Faith', tag: 'Faith',
       desc: 'Placeholder for the Bible model.',
-      camOffset: [-0.3, 0.45, 1.05]
+      camOffset: [-0.25, 0.4, 0.95]
     });
 
     const mouse = new THREE.Vector2(0, 0);
@@ -494,7 +514,7 @@
       const center = new THREE.Vector3();
       box.getCenter(center);
 
-      const offset = hit.userData.camOffset || [0, 0.45, 1.15];
+      const offset = hit.userData.camOffset || [0, 0.42, 1.05];
       targetLookAt.copy(center);
       targetCamPos.set(center.x + offset[0], center.y + offset[1], center.z + offset[2]);
 
@@ -530,8 +550,8 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      const parallaxX = activeItem ? 0 : mouse.x * 0.38;
-      const parallaxY = activeItem ? 0 : mouse.y * 0.16;
+      const parallaxX = activeItem ? 0 : mouse.x * 0.34;
+      const parallaxY = activeItem ? 0 : mouse.y * 0.14;
 
       const desiredPos = new THREE.Vector3(
         targetCamPos.x + parallaxX,
